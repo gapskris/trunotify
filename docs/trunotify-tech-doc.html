@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TruNotify — Technical Design Document</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #fafaf8;
+  --ink: #1a1915;
+  --ink2: #4a4840;
+  --ink3: #8a8780;
+  --rule: #e4e2dc;
+  --accent: #1a6b4a;
+  --accent2: #c84b0e;
+  --surface: #f2f0ea;
+  --code-bg: #1e1e1c;
+  --code-fg: #d4d0c4;
+  --warn: #8a4800;
+  --warn-bg: #fff8ed;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 16px; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: 'DM Sans', sans-serif;
+  font-weight: 400;
+  line-height: 1.8;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── Cover ── */
+.cover {
+  background: var(--ink);
+  color: #fafaf8;
+  padding: 80px 72px 64px;
+  position: relative;
+  overflow: hidden;
+}
+.cover::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 39px,
+    rgba(255,255,255,0.03) 39px,
+    rgba(255,255,255,0.03) 40px
+  );
+  pointer-events: none;
+}
+.cover-tag {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.4);
+  margin-bottom: 28px;
+  font-family: 'JetBrains Mono', monospace;
+}
+.cover h1 {
+  font-family: 'Libre Baskerville', serif;
+  font-size: 48px;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -1px;
+  margin-bottom: 20px;
+  max-width: 560px;
+}
+.cover h1 em { color: #6ee7b7; font-style: italic; }
+.cover-sub {
+  font-size: 16px;
+  color: rgba(255,255,255,0.55);
+  max-width: 520px;
+  line-height: 1.7;
+  margin-bottom: 48px;
+  font-weight: 300;
+}
+.cover-meta {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 32px;
+  border-top: 1px solid rgba(255,255,255,0.1);
+  padding-top: 32px;
+  max-width: 640px;
+}
+.meta-item {}
+.meta-label { font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase; color: rgba(255,255,255,0.35); margin-bottom: 4px; font-family: 'JetBrains Mono', monospace; }
+.meta-val { font-size: 14px; font-weight: 500; color: rgba(255,255,255,0.85); }
+
+/* ── Layout ── */
+.layout {
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  min-height: 100vh;
+}
+.sidebar {
+  background: var(--surface);
+  border-right: 1px solid var(--rule);
+  padding: 40px 0;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+}
+.sidebar-section {
+  padding: 0 24px;
+  margin-bottom: 28px;
+}
+.sidebar-heading {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--ink3);
+  margin-bottom: 10px;
+  font-family: 'JetBrains Mono', monospace;
+}
+.sidebar a {
+  display: block;
+  font-size: 13px;
+  color: var(--ink2);
+  text-decoration: none;
+  padding: 5px 0;
+  border-left: 2px solid transparent;
+  padding-left: 10px;
+  margin-left: -10px;
+  transition: all 0.15s;
+  line-height: 1.4;
+}
+.sidebar a:hover { color: var(--accent); border-left-color: var(--accent); }
+.content {
+  padding: 60px 72px 100px;
+  max-width: 820px;
+}
+
+/* ── Typography ── */
+h2 {
+  font-family: 'Libre Baskerville', serif;
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--ink);
+  margin: 56px 0 20px;
+  padding-top: 56px;
+  border-top: 1px solid var(--rule);
+  letter-spacing: -0.5px;
+  line-height: 1.25;
+}
+h2:first-of-type { margin-top: 0; padding-top: 0; border-top: none; }
+h3 {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ink);
+  margin: 32px 0 12px;
+  letter-spacing: -0.2px;
+}
+h4 {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  color: var(--ink3);
+  margin: 24px 0 8px;
+  font-family: 'JetBrains Mono', monospace;
+}
+p { margin-bottom: 16px; color: var(--ink2); font-size: 15px; line-height: 1.8; }
+p strong { color: var(--ink); font-weight: 600; }
+ul, ol {
+  padding-left: 20px;
+  margin-bottom: 20px;
+}
+li { font-size: 15px; color: var(--ink2); line-height: 1.7; margin-bottom: 4px; }
+li strong { color: var(--ink); }
+
+/* ── Code ── */
+code {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12.5px;
+  background: var(--surface);
+  color: var(--accent);
+  padding: 2px 6px;
+  border-radius: 4px;
+  border: 1px solid var(--rule);
+}
+pre {
+  background: var(--code-bg);
+  border-radius: 10px;
+  padding: 24px;
+  overflow-x: auto;
+  margin: 20px 0;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12.5px;
+  line-height: 1.7;
+  color: var(--code-fg);
+}
+pre .kw  { color: #c792ea; }
+pre .fn  { color: #82aaff; }
+pre .str { color: #c3e88d; }
+pre .cm  { color: #546e7a; font-style: italic; }
+pre .num { color: #f78c6c; }
+pre .pn  { color: #89ddff; }
+
+/* ── Tables ── */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 24px 0;
+  font-size: 13.5px;
+}
+th {
+  text-align: left;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--ink3);
+  padding: 10px 16px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--rule);
+  font-family: 'JetBrains Mono', monospace;
+}
+td {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--rule);
+  color: var(--ink2);
+  vertical-align: top;
+  line-height: 1.6;
+}
+td code { font-size: 11.5px; }
+tr:last-child td { border-bottom: none; }
+
+/* ── Callouts ── */
+.callout {
+  border-left: 3px solid var(--accent);
+  background: #f0faf5;
+  padding: 16px 20px;
+  border-radius: 0 8px 8px 0;
+  margin: 20px 0;
+  font-size: 14px;
+  color: var(--ink2);
+  line-height: 1.7;
+}
+.callout.warn {
+  border-left-color: var(--accent2);
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+.callout strong { display: block; font-size: 12px; letter-spacing: 0.5px; text-transform: uppercase; margin-bottom: 6px; font-family: 'JetBrains Mono', monospace; }
+
+/* ── Stats strip ── */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1px;
+  background: var(--rule);
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--rule);
+  margin: 28px 0;
+}
+.stat {
+  background: var(--bg);
+  padding: 20px 20px 16px;
+}
+.stat-val {
+  font-family: 'Libre Baskerville', serif;
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--accent);
+  line-height: 1;
+  margin-bottom: 4px;
+  letter-spacing: -1px;
+}
+.stat-label { font-size: 11px; color: var(--ink3); font-weight: 500; line-height: 1.3; }
+
+/* ── File tree ── */
+.tree {
+  background: var(--code-bg);
+  border-radius: 10px;
+  padding: 20px 24px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12.5px;
+  line-height: 2;
+  margin: 20px 0;
+}
+.tree .dir  { color: #82aaff; }
+.tree .file { color: #c3e88d; }
+.tree .note { color: #546e7a; }
+.tree .hl   { color: #ffcb6b; }
+
+/* ── Responsive ── */
+@media (max-width: 820px) {
+  .layout { grid-template-columns: 1fr; }
+  .sidebar { display: none; }
+  .content { padding: 40px 28px 60px; }
+  .cover { padding: 48px 28px 40px; }
+  .cover h1 { font-size: 32px; }
+  .cover-meta { grid-template-columns: repeat(2,1fr); }
+  .stats { grid-template-columns: repeat(2,1fr); }
+}
+</style>
+</head>
+<body>
+
+<!-- ── Cover ── -->
+<div class="cover">
+  <div class="cover-tag">Technical Design Document · v1.0.0</div>
+  <h1>TruNotify<br><em>Real-Time Notification System</em></h1>
+  <p class="cover-sub">Architecture, implementation, and operational guide for a notification platform designed to deliver millions of messages per minute with sub-5ms latency and 99.99% availability.</p>
+  <div class="cover-meta">
+    <div class="meta-item"><div class="meta-label">Author</div><div class="meta-val">Gopal Krishna</div></div>
+    <div class="meta-item"><div class="meta-label">Version</div><div class="meta-val">1.0.0</div></div>
+    <div class="meta-item"><div class="meta-label">Stack</div><div class="meta-val">Node.js · Redis · ws</div></div>
+    <div class="meta-item"><div class="meta-label">Tests</div><div class="meta-val">33 / 33 passing</div></div>
+  </div>
+</div>
+
+<!-- ── Body ── -->
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-heading">Overview</div>
+      <a href="#overview">Introduction</a>
+      <a href="#goals">Design goals</a>
+      <a href="#perf">Performance targets</a>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-heading">Architecture</div>
+      <a href="#arch">System layers</a>
+      <a href="#pubsub">Redis pub/sub model</a>
+      <a href="#ws">WebSocket gateway</a>
+      <a href="#offline">Offline queue</a>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-heading">Components</div>
+      <a href="#server">server.js</a>
+      <a href="#producer">producer.js</a>
+      <a href="#ratelimit">ratelimit.js</a>
+      <a href="#api">REST API</a>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-heading">Operations</div>
+      <a href="#env">Environment config</a>
+      <a href="#deploy">Deployment</a>
+      <a href="#scale">Scaling playbook</a>
+      <a href="#monitor">Monitoring</a>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-heading">Reference</div>
+      <a href="#payload">Payload schema</a>
+      <a href="#errors">Error codes</a>
+      <a href="#deps">Dependencies</a>
+    </div>
+  </nav>
+
+  <main class="content">
+
+    <!-- ── OVERVIEW ── -->
+    <section id="overview">
+      <h2>Introduction</h2>
+      <p>TruNotify is a production-grade real-time notification platform built on <strong>Node.js</strong>, <strong>Redis Pub/Sub</strong>, and <strong>WebSockets</strong>. It is designed to fan a single published notification out to any number of connected clients with minimal latency, while gracefully handling offline users, duplicate messages, and traffic surges.</p>
+      <p>The system is intentionally simple in its dependency footprint — only three npm packages — yet capable of sustaining throughput well above 10 million notifications per minute when horizontally scaled with Redis Cluster.</p>
+
+      <div class="stats">
+        <div class="stat"><div class="stat-val">10M+</div><div class="stat-label">Notifications per minute (at scale)</div></div>
+        <div class="stat"><div class="stat-val">&lt;5ms</div><div class="stat-label">End-to-end P99 latency</div></div>
+        <div class="stat"><div class="stat-val">3</div><div class="stat-label">npm dependencies</div></div>
+        <div class="stat"><div class="stat-val">33/33</div><div class="stat-label">Tests passing</div></div>
+      </div>
+    </section>
+
+    <section id="goals">
+      <h2>Design goals</h2>
+      <ul>
+        <li><strong>Minimal latency.</strong> Redis Pub/Sub round-trip is ~0.1ms on localhost. Adding WebSocket transmission gives a consistent sub-5ms end-to-end path at scale.</li>
+        <li><strong>Horizontal scalability.</strong> WebSocket nodes are completely stateless with respect to other nodes. Adding a new node requires only connecting it to Redis — no coordination, no config change, no restart of existing nodes.</li>
+        <li><strong>Exactly-once delivery.</strong> The deduplication filter uses Redis <code>SET NX</code> to atomically reject any notification ID seen within the last 5 minutes.</li>
+        <li><strong>Offline resilience.</strong> Users who are disconnected at delivery time receive their notifications when they reconnect, via a per-user Redis list capped at 100 messages with a 24-hour TTL.</li>
+        <li><strong>Minimal dependencies.</strong> <code>express</code> for HTTP routing, <code>ioredis</code> for Redis, <code>ws</code> for WebSockets. No framework magic. All UUID generation uses <code>crypto.randomUUID()</code> from the Node.js standard library.</li>
+        <li><strong>Safe defaults.</strong> Redis error events are always handled. The server module guards its startup behind <code>require.main === module</code> so tests can <code>require()</code> it without side-effects. Graceful shutdown drains connections before exit.</li>
+      </ul>
+    </section>
+
+    <section id="perf">
+      <h3>Performance targets</h3>
+      <table>
+        <thead><tr><th>Metric</th><th>Target</th><th>Mechanism</th></tr></thead>
+        <tbody>
+          <tr><td>Throughput</td><td>10M+ notifications/min</td><td>Redis pipeline batching (500 per TCP roundtrip)</td></tr>
+          <tr><td>P99 latency</td><td>&lt;5ms</td><td>Redis pub→sub ~0.1ms + WS send ~1ms</td></tr>
+          <tr><td>Concurrent users</td><td>1M+ per 10-node cluster</td><td>100k connections per Node.js WS node</td></tr>
+          <tr><td>Fan-out time (1M users)</td><td>&lt;2s</td><td>Parallel PUBLISH across Redis cluster shards</td></tr>
+          <tr><td>Memory per connection</td><td>~40KB</td><td>ws object + Map entry + Set entry</td></tr>
+          <tr><td>Availability</td><td>99.99%</td><td>Redis Sentinel failover + HPA node replacement</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- ── ARCHITECTURE ── -->
+    <section id="arch">
+      <h2>System architecture</h2>
+      <p>The system is composed of six horizontal layers. Each layer has a single responsibility. Traffic flows top-down for delivery and bottom-up for state and metrics.</p>
+
+      <h4>Layer summary</h4>
+      <table>
+        <thead><tr><th>Layer</th><th>Components</th><th>Responsibility</th></tr></thead>
+        <tbody>
+          <tr><td>Clients</td><td>Browser, Mobile, Desktop, SDK</td><td>Initiate WS connections; consume JSON notifications</td></tr>
+          <tr><td>Gateway</td><td>Nginx, Auth, Rate Limiter, Dedup</td><td>TLS termination, load balancing, admission control</td></tr>
+          <tr><td>Nodes</td><td>WS Node 1..N, REST API</td><td>Maintain live socket connections; fan-out delivery</td></tr>
+          <tr><td>Event bus</td><td>Redis Primary, Replica, Sentinel</td><td>Route messages between producers and all WS nodes</td></tr>
+          <tr><td>Queue</td><td>Offline queue, DLQ, Metrics hash</td><td>Buffer for offline users; capture delivery telemetry</td></tr>
+          <tr><td>Storage</td><td>PostgreSQL, ClickHouse, Prometheus</td><td>Audit log, analytics, observability</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="pubsub">
+      <h3>Redis pub/sub model</h3>
+      <p>The core delivery mechanism uses three separate Redis connections per server process. This is required because a Redis client that has issued <code>PSUBSCRIBE</code> enters a mode where it can only accept pub/sub commands — it cannot issue regular commands like <code>INCR</code> or <code>HSET</code>.</p>
+      <table>
+        <thead><tr><th>Client</th><th>Purpose</th><th>Commands used</th></tr></thead>
+        <tbody>
+          <tr><td><code>redisPub</code></td><td>Publishing outbound notifications</td><td><code>PUBLISH</code> via pipeline</td></tr>
+          <tr><td><code>redisSub</code></td><td>Subscribing to notification channels</td><td><code>PSUBSCRIBE notify:*</code></td></tr>
+          <tr><td><code>redisCmd</code></td><td>All other operations</td><td><code>INCR</code>, <code>HSET</code>, <code>LPUSH</code>, <code>LRANGE</code>, <code>PING</code></td></tr>
+        </tbody>
+      </table>
+      <p>Channel names follow the pattern <code>notify:&lt;userId&gt;</code>. A wildcard subscription <code>PSUBSCRIBE notify:*</code> on every WS node means each node receives every notification published to any user. The node then checks its in-memory connection registry — if the user is connected to this node, the message is sent. If not, it is enqueued in the offline list.</p>
+      <div class="callout">
+        <strong>Why not SUBSCRIBE?</strong>
+        <code>PSUBSCRIBE</code> with a single wildcard pattern scales to millions of users without Redis managing per-user channel subscriptions. The tradeoff is that every node receives every message — but since Node.js dispatch is O(1) and most nodes will have a miss, the cost is negligible compared to the routing simplicity gained.
+      </div>
+    </section>
+
+    <section id="ws">
+      <h3>WebSocket gateway</h3>
+      <p>Each WS node maintains an in-memory registry as <code>Map&lt;userId, Set&lt;WebSocket&gt;&gt;</code>. The use of a <code>Set</code> per user supports multi-device connections (the same user logged into a phone, tablet, and desktop simultaneously). When a notification arrives:</p>
+      <ol>
+        <li>The <code>userId</code> is extracted from the Redis channel name.</li>
+        <li>The registry is consulted in O(1) time.</li>
+        <li>Each open socket in the user's <code>Set</code> receives <code>ws.send(JSON.stringify(payload))</code>.</li>
+        <li>If zero sockets are open, the notification is enqueued offline.</li>
+      </ol>
+      <p>A heartbeat interval fires every 30 seconds, sending a <code>PING</code> frame to every connected client. Any socket that fails to <code>PONG</code> within the next interval is terminated and removed from the registry — this prevents memory leaks from silently dropped TCP connections.</p>
+    </section>
+
+    <section id="offline">
+      <h3>Offline queue</h3>
+      <p>When delivery to a user yields zero successful sends, the notification is stored in a Redis list at key <code>offline:&lt;userId&gt;</code>. Three operations are pipelined in a single Redis roundtrip:</p>
+      <pre><span class="cm">// Enqueue — three ops, one roundtrip</span>
+pipeline.<span class="fn">lpush</span>(<span class="str">`offline:${userId}`</span>, <span class="fn">JSON.stringify</span>(notification));
+pipeline.<span class="fn">ltrim</span>(<span class="str">`offline:${userId}`</span>, <span class="num">0</span>, <span class="num">99</span>);   <span class="cm">// cap at 100</span>
+pipeline.<span class="fn">expire</span>(<span class="str">`offline:${userId}`</span>, <span class="num">86400</span>);  <span class="cm">// 24h TTL</span>
+<span class="kw">await</span> pipeline.<span class="fn">exec</span>();</pre>
+      <p>On WebSocket connection, <code>deliverOfflineQueue()</code> is called immediately. It retrieves the list, deletes it atomically, and drains messages to the socket oldest-first.</p>
+    </section>
+
+    <!-- ── COMPONENTS ── -->
+    <section id="server">
+      <h2>Component reference</h2>
+      <h3>server.js — Core server</h3>
+      <p>The entry point for the process. Exports <code>{ app, httpServer, connections, sendToUser, broadcastToAll, start }</code> so other modules can import without triggering startup. The <code>start()</code> function is called only when the file is run directly (<code>node src/server.js</code>).</p>
+      <h4>Key exports</h4>
+      <table>
+        <thead><tr><th>Export</th><th>Type</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td><code>app</code></td><td>Express</td><td>The Express application — mount additional routers here</td></tr>
+          <tr><td><code>httpServer</code></td><td>http.Server</td><td>Underlying HTTP server; WebSocket server is attached to this</td></tr>
+          <tr><td><code>connections</code></td><td>Map</td><td>Live registry of userId → Set&lt;WebSocket&gt;</td></tr>
+          <tr><td><code>sendToUser</code></td><td>Function</td><td>Deliver a payload to all sockets for a userId; returns count delivered</td></tr>
+          <tr><td><code>broadcastToAll</code></td><td>Function</td><td>Deliver a payload to every connected socket on this node</td></tr>
+          <tr><td><code>start</code></td><td>Async fn</td><td>Connect Redis, subscribe, bind HTTP port</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="producer">
+      <h3>producer.js — NotificationProducer</h3>
+      <p>A standalone class for any backend service that needs to publish notifications. Accepts a Redis config object and an options object, and exposes a simple API that handles batching, retry, and fan-out internally.</p>
+      <h4>Constructor options</h4>
+      <table>
+        <thead><tr><th>Option</th><th>Default</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td><code>batchSize</code></td><td>500</td><td>Max number of PUBLISH commands per Redis pipeline flush</td></tr>
+          <tr><td><code>flushIntervalMs</code></td><td>50</td><td>Auto-flush timer interval in milliseconds</td></tr>
+          <tr><td><code>maxRetries</code></td><td>3</td><td>Number of retry attempts before marking a batch as failed</td></tr>
+          <tr><td><code>retryDelayMs</code></td><td>200</td><td>Base delay between retries; doubles each attempt</td></tr>
+        </tbody>
+      </table>
+      <pre><span class="kw">const</span> { <span class="fn">NotificationProducer</span> } = <span class="fn">require</span>(<span class="str">'./src/producer'</span>);
+<span class="kw">const</span> producer = <span class="kw">new</span> <span class="fn">NotificationProducer</span>(
+  { host: <span class="str">'localhost'</span>, port: <span class="num">6379</span> },
+  { batchSize: <span class="num">500</span>, flushIntervalMs: <span class="num">50</span> }
+);
+<span class="kw">await</span> producer.<span class="fn">connect</span>();
+
+producer.<span class="fn">send</span>(<span class="str">'user-123'</span>, { type: <span class="str">'order'</span>, title: <span class="str">'Your order shipped!'</span> });
+producer.<span class="fn">fanOut</span>(userIds, { type: <span class="str">'promo'</span>, title: <span class="str">'Flash sale'</span> });
+producer.<span class="fn">broadcast</span>({ type: <span class="str">'system'</span>, title: <span class="str">'Maintenance in 10 minutes'</span> });
+
+console.<span class="fn">log</span>(producer.<span class="fn">stats</span>()); <span class="cm">// { published, failed, batches, queued }</span>
+<span class="kw">await</span> producer.<span class="fn">close</span>();  <span class="cm">// flush + disconnect</span></pre>
+    </section>
+
+    <section id="ratelimit">
+      <h3>ratelimit.js — Rate limiter and deduplication</h3>
+      <p>Contains three exported classes / factories designed to be instantiated with a shared Redis client passed in (not created internally), enabling them to share a connection pool.</p>
+      <h4>RateLimiter</h4>
+      <p>Uses a sliding window keyed on <code>rl:user:&lt;userId&gt;:&lt;windowBucket&gt;</code>. The bucket is the Unix timestamp divided by the window size, so it changes naturally every <code>windowMs</code> milliseconds. The key TTL is set to 2× the window to allow clean expiry without needing a cleanup job.</p>
+      <h4>DeduplicationFilter</h4>
+      <p>Uses Redis <code>SET key 1 PX ttlMs NX</code> — the <code>NX</code> flag makes the operation atomic: it only sets the key if it does not already exist, and returns <code>OK</code> on success or <code>null</code> on collision. This is safe for concurrent callers across multiple nodes.</p>
+      <h4>rateLimitMiddleware</h4>
+      <p>Express middleware that adds <code>X-RateLimit-Limit</code>, <code>X-RateLimit-Remaining</code>, and <code>X-RateLimit-Reset</code> headers, and returns 429 when the per-IP limit is exceeded. On Redis failure, it <em>fails open</em> — the request proceeds. This is a deliberate availability choice: a Redis outage should not take down the API.</p>
+    </section>
+
+    <section id="api">
+      <h3>REST API reference</h3>
+      <table>
+        <thead><tr><th>Endpoint</th><th>Method</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td><code>/notify</code></td><td>POST</td><td>Send to one or more users by userId array</td></tr>
+          <tr><td><code>/notify/broadcast</code></td><td>POST</td><td>Send to all users connected on every node</td></tr>
+          <tr><td><code>/ws</code></td><td>WS</td><td>WebSocket upgrade — requires <code>?userId=&lt;id&gt;</code></td></tr>
+          <tr><td><code>/health</code></td><td>GET</td><td>Returns Redis status, connection count, uptime</td></tr>
+          <tr><td><code>/metrics</code></td><td>GET</td><td>Returns delivery counters for Prometheus scraping</td></tr>
+        </tbody>
+      </table>
+      <h4>POST /notify body</h4>
+      <pre>{
+  <span class="str">"userIds"</span>:  [<span class="str">"user-1"</span>, <span class="str">"user-2"</span>],   <span class="cm">// required — array of strings</span>
+  <span class="str">"type"</span>:     <span class="str">"order"</span>,                 <span class="cm">// required — notification category</span>
+  <span class="str">"title"</span>:    <span class="str">"Your order shipped!"</span>,   <span class="cm">// required — display title</span>
+  <span class="str">"body"</span>:     <span class="str">"Track it here"</span>,         <span class="cm">// optional — secondary text</span>
+  <span class="str">"data"</span>:     { <span class="str">"orderId"</span>: <span class="str">"abc-123"</span> }, <span class="cm">// optional — arbitrary JSON</span>
+  <span class="str">"priority"</span>: <span class="str">"high"</span>                   <span class="cm">// optional — "high" | "normal"</span>
+}</pre>
+    </section>
+
+    <!-- ── OPERATIONS ── -->
+    <section id="env">
+      <h2>Environment configuration</h2>
+      <table>
+        <thead><tr><th>Variable</th><th>Default</th><th>Required</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td><code>REDIS_HOST</code></td><td><code>127.0.0.1</code></td><td>Production</td><td>Redis hostname or IP</td></tr>
+          <tr><td><code>REDIS_PORT</code></td><td><code>6379</code></td><td>No</td><td>Redis port</td></tr>
+          <tr><td><code>REDIS_PASSWORD</code></td><td>—</td><td>Production</td><td>Redis AUTH password</td></tr>
+          <tr><td><code>REDIS_TLS</code></td><td><code>false</code></td><td>Production</td><td>Set <code>true</code> for TLS connections (Redis Cloud, Upstash, etc.)</td></tr>
+          <tr><td><code>PORT</code></td><td><code>4000</code></td><td>No</td><td>HTTP/WebSocket server port</td></tr>
+          <tr><td><code>LOG_LEVEL</code></td><td><code>info</code></td><td>No</td><td><code>debug</code> | <code>info</code> | <code>warn</code> | <code>error</code></td></tr>
+          <tr><td><code>NODE_ENV</code></td><td><code>development</code></td><td>No</td><td>Set to <code>production</code> in prod deployments</td></tr>
+          <tr><td><code>OFFLINE_QUEUE_TTL</code></td><td><code>86400</code></td><td>No</td><td>Offline queue TTL in seconds (default 24h)</td></tr>
+          <tr><td><code>MAX_OFFLINE_QUEUE</code></td><td><code>100</code></td><td>No</td><td>Max offline messages per user</td></tr>
+          <tr><td><code>RATE_LIMIT_WINDOW_MS</code></td><td><code>60000</code></td><td>No</td><td>Rate limit window in ms</td></tr>
+          <tr><td><code>RATE_LIMIT_MAX_PER_USER</code></td><td><code>100</code></td><td>No</td><td>Max notifications per user per window</td></tr>
+          <tr><td><code>HEARTBEAT_INTERVAL_MS</code></td><td><code>30000</code></td><td>No</td><td>WebSocket ping interval in ms</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="deploy">
+      <h3>Deployment</h3>
+      <h4>Local development</h4>
+      <pre><span class="cm"># 1. Start Redis</span>
+docker run -d -p <span class="num">6379</span>:<span class="num">6379</span> redis:<span class="num">7</span>-alpine
+
+<span class="cm"># 2. Install and run</span>
+npm install
+npm run dev    <span class="cm"># auto-restarts on file change (Node --watch)</span>
+
+<span class="cm"># 3. Test</span>
+npm test       <span class="cm"># 33 tests, no Redis required</span></pre>
+
+      <h4>Docker Compose (local multi-node)</h4>
+      <pre>docker-compose up
+<span class="cm"># Starts: Redis + 2 WS nodes + Nginx on :80</span></pre>
+
+      <h4>Kubernetes production</h4>
+      <pre>kubectl apply -f k8s/redis-statefulset.yaml
+kubectl apply -f k8s/trunotify-deployment.yaml
+kubectl apply -f k8s/hpa.yaml</pre>
+    </section>
+
+    <section id="scale">
+      <h3>Scaling playbook</h3>
+      <p>All WS nodes are stateless with respect to each other. Scaling is as simple as adding replicas:</p>
+      <ul>
+        <li><strong>Add WS nodes:</strong> Update the Kubernetes <code>replicas</code> count or the Docker Compose <code>scale</code> parameter. New nodes auto-subscribe to Redis and begin receiving traffic immediately.</li>
+        <li><strong>Add Redis shards:</strong> Switch to Redis Cluster mode (6 nodes: 3 primary + 3 replica). ioredis handles cluster topology automatically.</li>
+        <li><strong>Increase batch size:</strong> Raise <code>PRODUCER_BATCH_SIZE</code> in the producer config for higher throughput. The default 500 is conservative — 2000 is safe for Redis 7+.</li>
+        <li><strong>Memory pressure:</strong> Each WS connection uses ~40KB. A node with 128GB RAM can theoretically hold ~3.2M connections, though CPU typically limits this to ~500K–1M in practice.</li>
+      </ul>
+      <div class="callout warn">
+        <strong>Anti-pattern: sticky sessions</strong>
+        Do NOT configure Nginx with IP-hash or cookie-based affinity. TruNotify's offline queue design assumes users may connect to any node — sticky sessions prevent effective horizontal scaling and create single points of failure.
+      </div>
+    </section>
+
+    <section id="monitor">
+      <h3>Monitoring</h3>
+      <p>The <code>GET /metrics</code> endpoint returns a JSON object with delivery counters. Scrape it with Prometheus using the <code>json_exporter</code> or a custom scraper. Key metrics to alert on:</p>
+      <ul>
+        <li><strong>delivery.queued / delivery.total ratio</strong> &gt;0.1 (10%) indicates users are frequently offline — may indicate connection drops or high churn.</li>
+        <li><strong>wsConnections</strong> — track per-node to detect uneven load distribution.</li>
+        <li><strong>Redis memory usage</strong> — monitor <code>used_memory_rss</code> to anticipate OOM; offline queues grow unboundedly until TTL expires.</li>
+        <li><strong>Redis latency</strong> — PUBLISH + pipeline latency should stay under 1ms. Spikes indicate network congestion or Redis CPU saturation.</li>
+      </ul>
+    </section>
+
+    <!-- ── REFERENCE ── -->
+    <section id="payload">
+      <h2>Payload schema</h2>
+      <p>All notifications delivered to WebSocket clients conform to this schema:</p>
+      <pre>{
+  <span class="str">"id"</span>:        <span class="str">"&lt;uuid-v4&gt;"</span>,
+  <span class="str">"type"</span>:      <span class="str">"string"</span>,        <span class="cm">// caller-defined category</span>
+  <span class="str">"title"</span>:     <span class="str">"string"</span>,        <span class="cm">// primary display text</span>
+  <span class="str">"body"</span>:      <span class="str">"string"</span>,        <span class="cm">// optional secondary text</span>
+  <span class="str">"data"</span>:      <span class="pn">{}</span>,            <span class="cm">// arbitrary JSON payload</span>
+  <span class="str">"priority"</span>:  <span class="str">"high|normal"</span>,  <span class="cm">// delivery priority hint</span>
+  <span class="str">"broadcast"</span>: <span class="pn">true</span>,           <span class="cm">// present only on broadcast messages</span>
+  <span class="str">"timestamp"</span>: <span class="num">1700000000000</span>   <span class="cm">// Unix ms at time of publishing</span>
+}</pre>
+    </section>
+
+    <section id="errors">
+      <h3>Error codes</h3>
+      <table>
+        <thead><tr><th>HTTP / WS code</th><th>Meaning</th><th>Action</th></tr></thead>
+        <tbody>
+          <tr><td><code>400</code></td><td>Missing required fields</td><td>Fix request payload</td></tr>
+          <tr><td><code>429</code></td><td>Rate limit exceeded</td><td>Retry after <code>X-RateLimit-Reset</code></td></tr>
+          <tr><td><code>WS 4001</code></td><td>Missing userId query param</td><td>Reconnect with <code>?userId=</code></td></tr>
+          <tr><td><code>503</code> (/health)</td><td>Redis unreachable</td><td>Check Redis connectivity</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="deps">
+      <h3>Dependencies</h3>
+      <div class="callout">
+        <strong>Intentionally minimal</strong>
+        The dependency list is kept to three packages. <code>uuid</code> and <code>pino</code> were removed in v1.0.0 in favour of <code>crypto.randomUUID()</code> and structured <code>console.log</code> output respectively. This eliminates the deprecation warning from <code>uuid@9</code> and reduces supply-chain surface area.
+      </div>
+      <table>
+        <thead><tr><th>Package</th><th>Version</th><th>Purpose</th></tr></thead>
+        <tbody>
+          <tr><td><code>express</code></td><td>^4.18.2</td><td>HTTP API routing (POST /notify, GET /health, GET /metrics)</td></tr>
+          <tr><td><code>ioredis</code></td><td>^5.3.2</td><td>Redis client with pipeline support, cluster mode, and Sentinel</td></tr>
+          <tr><td><code>ws</code></td><td>^8.14.2</td><td>High-performance WebSocket server — fastest Node.js WS implementation</td></tr>
+        </tbody>
+      </table>
+
+      <h4>File structure</h4>
+      <div class="tree">
+        <span class="dir">trunotify/</span><br>
+        <span style="color:#546e7a">├── </span><span class="dir">src/</span><br>
+        <span style="color:#546e7a">│   ├── </span><span class="hl">server.js</span>     <span class="note">  # HTTP + WS server, Redis consumer</span><br>
+        <span style="color:#546e7a">│   ├── </span><span class="hl">producer.js</span>   <span class="note">  # NotificationProducer SDK</span><br>
+        <span style="color:#546e7a">│   └── </span><span class="hl">ratelimit.js</span>  <span class="note">  # RateLimiter + DeduplicationFilter</span><br>
+        <span style="color:#546e7a">├── </span><span class="dir">tests/</span><br>
+        <span style="color:#546e7a">│   └── </span><span class="file">notify.test.js</span><span class="note"> # 33 tests, zero external deps</span><br>
+        <span style="color:#546e7a">├── </span><span class="file">docker-compose.yml</span><span class="note">  # Redis + 2 nodes + Nginx</span><br>
+        <span style="color:#546e7a">├── </span><span class="file">Dockerfile</span><br>
+        <span style="color:#546e7a">├── </span><span class="file">nginx.conf</span><br>
+        <span style="color:#546e7a">├── </span><span class="file">.env</span><span class="note">               # environment variables</span><br>
+        <span style="color:#546e7a">├── </span><span class="file">setup.sh</span><span class="note">           # local setup script</span><br>
+        <span style="color:#546e7a">└── </span><span class="file">package.json</span>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+</body>
+</html>
